@@ -63,8 +63,34 @@ class PerFrame_All(FrameBasedMetric):
         return acc,balanced_acc,acc_onlyClass,precision,recall,f1,precision_micro,recall_micro,f1_micro,precision_perClass,recall_perClass,f1_perClass
 
     def AggregateMultiFold(self, outputResultMetric, pathOutputResultGeneral):
-        acc,balanced_acc,acc_onlyClass,precision,recall,f1,precision_micro,recall_micro,\
-        f1_micro,precision_perClass,recall_perClass,f1_perClass = outputResultMetric
+        acc = []
+        balanced_acc = []
+        acc_onlyClass = []
+        precision = []
+        recall = []
+        f1 = []
+        precision_micro = []
+        recall_micro = []
+        f1_micro = []
+        precision_perClass = []
+        recall_perClass = []
+        f1_perClass = []
+        for res in outputResultMetric:
+            acc_res,balanced_acc_res,acc_onlyClass_res,precision_res,recall_res,f1_res,precision_micro_res,\
+                recall_micro_res, f1_micro_res,precision_perClass_res,recall_perClass_res,f1_perClass_res = res
+            acc.append(acc_res)
+            balanced_acc.append(balanced_acc_res)
+            acc_onlyClass.append(acc_onlyClass_res)
+            precision.append(precision_res)
+            recall.append(recall_res)
+            f1.append(f1_res)
+            precision_micro.append(precision_micro_res)
+            recall_micro.append(recall_micro_res)
+            f1_micro.append(f1_micro_res)
+            precision_perClass.append(precision_perClass_res)
+            recall_perClass.append(recall_perClass_res)
+            f1_perClass.append(f1_perClass_res)
+
         acc_avg = np.mean(acc)
         # balanced_acc_avg = np.mean(balanced_acc)
         acc_onlyClass_avg = np.mean(acc_onlyClass)
@@ -77,7 +103,7 @@ class PerFrame_All(FrameBasedMetric):
         precision_perClass_avg = np.mean(precision_perClass, axis=0)
         recall_perClass_avg = np.mean(recall_perClass, axis=0)
         f1_perClass_avg = np.mean(f1_perClass, axis=0)
-        self.exportPerf(pathOutputResultGeneral+self.name, acc_avg, None, None, acc_onlyClass_avg, None,
+        self.exportPerf(pathOutputResultGeneral+self.name+".txt", acc_avg, None, None, acc_onlyClass_avg, None,
                         precision_avg, recall_avg, f1_avg, None, precision_micro_avg, recall_micro_avg,
                         f1_micro_avg, None, precision_perClass_avg, recall_perClass_avg,
                         f1_perClass_avg, None)

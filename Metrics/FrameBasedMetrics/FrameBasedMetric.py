@@ -3,10 +3,12 @@ from typing import List
 
 from Classes.Label import Label
 from Classes.Sequence import Sequence
+from Metrics.Metric import Metric
 
 
-class FrameBasedMetric:
+class FrameBasedMetric(Metric):
     def __init__(self, name):
+        super().__init__(name)
         self.name = name
 
     @abstractmethod

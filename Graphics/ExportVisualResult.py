@@ -46,7 +46,7 @@ def drawSequence(path, name, GTStartEnd,predictionBound,labelsPredPerFrame,nbCla
     if labelsPredPerFrame is not None:
         predictionBoundWithoutBlank  = StrategyForPerFrameToBounds(labelsPredPerFrame)
 
-    cmap = plt.cm.get_cmap("gist_rainbow", nbClass)  # hsv
+    cmap = plt.cm.get_cmap("gist_rainbow", nbClass+1)  # hsv
     # cols = 5
     # figsize = (cols, 20)
     # rows = len(imagesNames) // cols + 1

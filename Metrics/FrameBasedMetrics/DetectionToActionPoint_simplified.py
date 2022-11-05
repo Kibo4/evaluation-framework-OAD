@@ -67,18 +67,22 @@ class DetectionToActionPoint_simplified(FrameBasedMetric):
     def ExportPerformance(self, GoodPredictions, PredictionsDone, pathOutput,exportGraphic=True):
         res = ""
         res += "accuracyPerFrame,\n" + str(
-            " ; ".join(list(["{:.2f}".format(v) for v in np.divide(GoodPredictions, PredictionsDone)]))) + "\n"
+            " ; ".join(list(["{:.2f}".format(v) for v in np.divide(GoodPredictions, PredictionsDone,
+                                                                   out=np.zeros_like(GoodPredictions),
+                                                                   where=PredictionsDone != 0)]))) + "\n"
         res += "GoodPredictions,\n" + str(
             " ; ".join(list(["{:.2f}".format(v) for v in GoodPredictions]))) + "\n"
         res += "PredictionsDone,\n" + str(
             " ; ".join(list(["{:.2f}".format(v) for v in PredictionsDone]))) + "\n"
-
+        pathOutput += self.name
         f = open(pathOutput, "w+")
         f.write(res)
         f.close()
         if exportGraphic:  # plot lines per seq
             absicsMoi = list(range(-self.nbFrameBefore, self.nbFrameAfter + 1))
-            plt.plot(absicsMoi, GoodPredictions / PredictionsDone, color="red")
+            plt.plot(absicsMoi, np.divide(GoodPredictions, PredictionsDone,
+                                                                   out=np.zeros_like(GoodPredictions),
+                                                                   where=PredictionsDone != 0), color="red")
             plt.xlabel("Distance to action point")
             plt.ylabel("Accuracy")
             plt.grid(linewidth=0.25)

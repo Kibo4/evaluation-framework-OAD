@@ -118,6 +118,6 @@ class ActionBasedScore(BoundsBasedMetric):
         resultSTR = self.GetDescriptiveString(self.nbClass, None, None, None, Precision_c_mf, Recall_c_mf, F1_c_mf,
                                               Precision_mf, Recall_mf, F1_mf, None, None, None)
 
-        f = open(pathResult + self.name + str(self.alpha) + ".txt", "w+")
+        f = open(pathResult + self.name + str(self.T_tolerance) + ".txt", "w+")
         f.write(resultSTR)
         f.close()

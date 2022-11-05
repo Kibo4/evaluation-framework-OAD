@@ -81,13 +81,13 @@ class SmoothRatioObservation_Liu(FrameBasedMetric):
         res += "accuracyPredictionPerFrame,\n" + str(
             " ; ".join(list(["{:.2f}".format(v) for v in result]))) + "\n"
         # print(res)
-        f = open(pathResult + ".txt", "w+")
+        f = open(pathResult +self.name+ ".txt", "w+")
         f.write(res)
         f.close()
 
         plt.plot(self.predictAt, result, color="red")
         plt.xlabel("Observation Ratio")
         plt.ylabel("Accuracy")
-        plt.savefig(pathResult[:-4], bbox_inches='tight')
-        plt.savefig(pathResult[:-4], bbox_inches='tight', format='eps')
+        plt.savefig(pathResult +self.name+".png", bbox_inches='tight')
+        plt.savefig(pathResult +self.name+".eps", bbox_inches='tight', format='eps')
         plt.close()

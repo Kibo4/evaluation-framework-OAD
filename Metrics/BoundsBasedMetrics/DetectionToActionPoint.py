@@ -7,6 +7,7 @@ from matplotlib import pyplot as plt
 from Classes.Label import Label
 from Classes.Sequence import Sequence
 from Metrics.BoundsBasedMetrics.BoundsBasedMetric import BoundsBasedMetric
+from Metrics.ExistingResult import ExistingResult, CURRENT_APPROACH_NAME
 
 
 class DetectionToActionPoint(BoundsBasedMetric):
@@ -33,14 +34,13 @@ class DetectionToActionPoint(BoundsBasedMetric):
     :return:Tp,FP,FN
     """
 
-    def __init__(self,  nbClass, exportPerSequenceDetailResult):
-        super().__init__("Detection to Action Point")
+    def __init__(self, nbClass, exportPerSequenceDetailResult):
+        super().__init__("DetectionToActionPoint")
         self.nbClass = nbClass
         self.exportPerSequenceDetailResult = exportPerSequenceDetailResult
 
         self.nbFrameBefore = 40
-        self.nbFrameAfter = 20
-
+        self.nbFrameAfter = 0
 
     def Evaluate(self, sequence: List[Sequence], prediction: List[List[Label]], pathExport: str):
         """
@@ -56,7 +56,7 @@ class DetectionToActionPoint(BoundsBasedMetric):
         TruePositive = np.zeros([self.nbFrameBefore + 1 + self.nbFrameAfter, self.nbClass + 1])
 
         for i, seq in enumerate(sequence):
-            TruePositive_seq,FalsePositive_seq,FalseNegative_seq, nbAction_seq = self.EvaluateSequence(seq,
+            TruePositive_seq, FalsePositive_seq, FalseNegative_seq, nbAction_seq = self.EvaluateSequence(seq,
                                                                                                          prediction[i])
             TruePositive += TruePositive_seq
             FalsePositive += FalsePositive_seq
@@ -71,7 +71,6 @@ class DetectionToActionPoint(BoundsBasedMetric):
 
         self.ExportPerformance(TruePositive, FalsePositive, FalseNegative, nbAction,
                                pathExport + "/" + self.name + ".txt")
-
 
     def findClassFiredDuringBound(self, prediction: List[Label], actionStartFrame, actionEndFrame) -> List[
         Tuple[int, int]]:
@@ -91,7 +90,6 @@ class DetectionToActionPoint(BoundsBasedMetric):
             if actionStartFrame <= start <= actionEndFrame:
                 classesFound.append((classID, start))
         return classesFound  # in the order, the last one is the class of the current CuDiFrameIndex
-
 
     def EvaluateSequence(self, sequence: Sequence, prediction: List[Label]):
         nbAction = np.zeros([self.nbFrameBefore + 1 + self.nbFrameAfter, self.nbClass + 1])
@@ -201,14 +199,16 @@ class DetectionToActionPoint(BoundsBasedMetric):
             FPsum = sum(FP)
             FNsum = sum(FN)
             actionsSum = sum(nbAct)
-            precisionForFrame = TPsum / (TPsum + FPsum)  # TP/PredictedPositiv
-            recallForFrame = TPsum / (TPsum + FNsum)  # TP/RealPositiv
-            fmeasureForFrame = 2 * precisionForFrame * recallForFrame / (precisionForFrame + recallForFrame)
+            precisionForFrame = TPsum / (TPsum + FPsum)  if TPsum+ FPsum != 0 else 0
+            recallForFrame = TPsum / (TPsum + FNsum) if TPsum+ FNsum != 0 else 0
+            fmeasureForFrame = 2 * precisionForFrame * recallForFrame / \
+                               (precisionForFrame + recallForFrame) if precisionForFrame + recallForFrame != 0 else 0
             # print("actionsSum",actionsSum)
             # print("TPsum",TPsum)
             # print("FPsum",FPsum)
             # print("FNsum",FNsum)
-            accuracyForFrame = TPsum / (TPsum + FNsum + FPsum)  # is equivalent to TAR, TP/All
+            # is equivalent to TAR, TP/All
+            accuracyForFrame = TPsum / (TPsum + FNsum + FPsum) if TPsum+ FNsum+ FPsum != 0 else 0
             precisionsAveragePerFrame.append(precisionForFrame)
             recallsAveragePerFrame.append(recallForFrame)
             fmeasureAveragePerFrame.append(fmeasureForFrame)
@@ -233,26 +233,54 @@ class DetectionToActionPoint(BoundsBasedMetric):
                                                                                              FalsePositive,
                                                                                              FalseNegative,
                                                                                              nbAction)
-
-        precisionForFramesPerClass = TruePositive / (TruePositive + FalsePositive)  # TP/PredictedPositiv
-        recallForFramesPerClass = TruePositive / (TruePositive + FalseNegative)  # TP/RealPositiv
-        fmeasureForFramesPerClass = 2 * precisionForFramesPerClass * recallForFramesPerClass / (
-                    precisionForFramesPerClass + recallForFramesPerClass)
-        accuracyForFramesPerClass = TruePositive / (
-                    TruePositive + FalseNegative + FalsePositive)  # Accuracy using /nbAction is not very relevent since we can have more than 1 FP per sample
+        precisionForFramesPerClass = np.divide(TruePositive, TruePositive + FalsePositive, out=np.zeros_like(TruePositive),
+                                               where=TruePositive + FalsePositive != 0)
+        recallForFramesPerClass = np.divide(TruePositive, TruePositive + FalseNegative, out=np.zeros_like(TruePositive),
+                                            where=TruePositive + FalseNegative != 0)
+        # precisionForFramesPerClass = TruePositive / (TruePositive + FalsePositive)  # TP/PredictedPositiv
+        # recallForFramesPerClass = TruePositive / (TruePositive + FalseNegative)  # TP/RealPositiv
+        fmeasureForFramesPerClass = np.divide(2 * precisionForFramesPerClass * recallForFramesPerClass,
+                                            precisionForFramesPerClass + recallForFramesPerClass,
+                                            out=np.zeros_like(precisionForFramesPerClass),
+                                            where=precisionForFramesPerClass + recallForFramesPerClass != 0)
+        # fmeasureForFramesPerClass = 2 * precisionForFramesPerClass * recallForFramesPerClass / (
+        #         precisionForFramesPerClass + recallForFramesPerClass)
+        accuracyAveragePerFrame = np.divide(TruePositive, TruePositive + FalseNegative + FalsePositive,
+                                            out=np.zeros_like(TruePositive),
+                                            where=TruePositive + FalseNegative + FalsePositive != 0)
+        # accuracyForFramesPerClass = TruePositive / (
+        #         TruePositive + FalseNegative + FalsePositive)  # Accuracy using /nbAction is not very relevent since we can have more than 1 FP per sample
 
         with open(pathOutput, "w+") as f:
             f.write(res)
         if exportGraphic:
-            absci = range(-self.nbFrameBefore, self.nbFrameAfter+1)
+
+            absci = range(-self.nbFrameBefore, self.nbFrameAfter + 1)
             plt.plot(absci, fmeasureAveragePerFrame, color="red")
             # plt.plot(absci, boulahiaResult, color="blue")
             plt.xlabel('Distance to action point')
             plt.ylabel('F-Measure')
-            plt.legend(["Ours", "ECuDi3D"])
+            plt.legend([CURRENT_APPROACH_NAME.NAME])
             plt.grid(linewidth=0.25)
             plt.savefig(pathOutput[:-4], bbox_inches='tight')
             # plt.savefig(pathOutput[:-4], bbox_inches='tight', format='eps')
+            legend = [CURRENT_APPROACH_NAME.NAME]
+            existingResults = ExistingResult.getExistingResultsForMetric(self.name)
+            if existingResults is not None:
+                try:
+                    for existingResult in existingResults:
+                        legend.append(existingResult["name"])
+                        if "color" in existingResult:
+                            plt.plot(existingResult["abciss"], existingResult["results"], color=existingResult["color"])
+                        else:
+                            plt.plot(existingResult["abciss"], existingResult["results"])
+                except TypeError:
+                    print(
+                        "The furnished existing results are not iterable, give a list of existing results for metric ",
+                        self.name)
+                plt.legend(legend)
+                plt.savefig(pathOutput[:-4]+"Comparison", bbox_inches='tight')
+
             plt.close()
 
             plt.figure(figsize=(10, 5.5), dpi=180)

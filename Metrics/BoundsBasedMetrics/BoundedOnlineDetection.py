@@ -1,5 +1,5 @@
 import os
-from typing import List
+from typing import List, Tuple
 
 from Classes.Label import Label
 from Classes.Sequence import Sequence
@@ -36,7 +36,7 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
         :return:
         """
         assert len(sequence) == len(prediction)
-        total_NTtoD_per_class = np.zeros([self.nbClass + 1])
+        total_NTtoD_per_class_sum = np.zeros([self.nbClass + 1])
         total_TP_per_class = np.zeros([self.nbClass + 1])
         total_FP_per_class = np.zeros([self.nbClass + 1])
         total_Count_per_class = np.zeros([self.nbClass + 1])
@@ -60,15 +60,22 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
             total_FP_per_class += FP_per_class
             total_Count_per_class += Count_per_class
             total_matconf += Mat_conf
-            total_NTtoD_per_class += NTtoD_seq
+            total_NTtoD_per_class_sum += NTtoD_seq
 
+        total_NTtoD_per_class = np.divide(total_NTtoD_per_class_sum, total_TP_per_class,
+                                          out=np.array([None] * len(total_TP_per_class)),
+                                          where=total_TP_per_class != 0)
+        if sum(total_TP_per_class) == 0:
+            total_NTtoD_avg = None
+        else:
+            total_NTtoD_avg = np.sum(total_NTtoD_per_class_sum, axis=0) / sum(total_TP_per_class)
         self.ExportPerformance(total_TP_per_class, total_FP_per_class, total_Count_per_class, total_matconf,
-                               total_NTtoD_per_class,
+                               total_NTtoD_per_class, total_NTtoD_avg,
                                pathExport + "/" + self.name + "_" + strCanCorrect + "_" + str(self.alpha) + ".txt")
         # precision_per_class = total_TP_per_class / (total_TP_per_class + total_FP_per_class)
         # recall_per_class = total_TP_per_class / (total_TP_per_class + total_Count_per_class)
         # F1_per_class = 2 * precision_per_class * recall_per_class / (precision_per_class + recall_per_class)
-        return total_TP_per_class, total_FP_per_class, total_Count_per_class
+        return total_TP_per_class, total_FP_per_class, total_Count_per_class, total_NTtoD_per_class,total_NTtoD_avg
 
     def IntersectionOverUnion_deb(self, label1: Label, label2: Label):
         """
@@ -148,7 +155,8 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
         return TP, FP, nbPerclasses, MatConf, NTtoD
 
     def ExportPerformance(self, TP_per_class, FP_per_class, Count_per_class, total_MatConf, total_NTtoD_per_class,
-                          path):
+                          total_NTtoD_avg, path):
+
         """
         Same use for individual sequences and for the whole test set
         :param TP_per_class:
@@ -162,9 +170,8 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
             TP_per_class, FP_per_class,
             Count_per_class)
 
-        total_NTtoD_per_class = np.divide(total_NTtoD_per_class, TP_per_class,
-                                          out=np.array([None] * len(TP_per_class)),
-                                          where=TP_per_class != 0)
+        self.resultsToSummarize["IoU_F1"] = (self.alpha, F1)
+
         # print(sum([total_MatConf[i][i] for i in range(self.nbClass+1)]),TPAll)
         # print(total_MatConf)
         assert sum([total_MatConf[i][i] for i in range(self.nbClass + 1)]) == TPAll
@@ -183,11 +190,13 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
         resultSTR = self.GetDescriptiveString(self.nbClass, TP_per_class, FP_per_class, Count_per_class,
                                               Precision_c,
                                               Recall_c, F1_c,
-                                              Precision, Recall, F1, TPAll, FPAll, CountAll, total_NTtoD_per_class)
+                                              Precision, Recall, F1, TPAll, FPAll, CountAll, total_NTtoD_per_class,
+                                              total_NTtoD_avg)
 
         with open(path, "w+") as f:
             f.write(resultSTR)
             f.close()
+
 
     def AggregateMultiFold(self, resultsFolds: List, pathResult: str):
         """
@@ -202,7 +211,8 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
         Recall_mf = []
         F1_mf = []
         NTtoD_c_mf = []
-        for TP_c, FP_c, Count_c, NTtoD_c in resultsFolds:
+        total_NTtoD_avgs = []
+        for TP_c, FP_c, Count_c, NTtoD_c,total_NTtoD_avg in resultsFolds:
             Precision_c, Recall_c, F1_c, Precision, Recall, F1, _, _, _ = self.GetPrecisionRecallF1(TP_c, FP_c,
                                                                                                     Count_c)
             Precision_c_mf.append(Precision_c)
@@ -212,17 +222,39 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
             Recall_mf.append(Recall)
             F1_mf.append(F1)
             NTtoD_c_mf.append(NTtoD_c)
+            total_NTtoD_avgs.append(total_NTtoD_avg)
         Precision_c_mf = np.average(Precision_c_mf, axis=0)
         Recall_c_mf = np.average(Recall_c_mf, axis=0)
         F1_c_mf = np.average(F1_c_mf, axis=0)
         Precision_mf = np.average(Precision_mf, axis=0)
         Recall_mf = np.average(Recall_mf, axis=0)
+        F1_perfold = F1_mf
         F1_mf = np.average(F1_mf, axis=0)
-        NTtoD_c_mf = np.average(NTtoD_c_mf, axis=0)
+        #average NTtoD where its not None
+        total_NTtoD_avgs = np.average([x for x in total_NTtoD_avgs if x is not None], axis=0)
+        # print("NTOTOD", NTtoD_c_mf)
+        NTtoD_c_avg_mf = []
+        for i in range(len(NTtoD_c_mf[0])):
+            nttod = [NTtoD_c_mf[j][i] for j in range(len(NTtoD_c_mf)) if NTtoD_c_mf[j][i] is not None]
+
+            if len(nttod) > 0:
+                avg = np.average(nttod)
+            else:
+                avg = None
+            NTtoD_c_avg_mf.append(avg)
+
+
+        # compute the average is ignore None values
 
         resultSTR = self.GetDescriptiveString(self.nbClass, None, None, None, Precision_c_mf, Recall_c_mf, F1_c_mf,
-                                              Precision_mf, Recall_mf, F1_mf, None, None, None, NTtoD_c_mf)
+                                              Precision_mf, Recall_mf, F1_mf, None, None, None, NTtoD_c_avg_mf,
+                                              total_NTtoD_avgs)
+        strCanCorrect = "canCorrect" if self.canCorrect else "noCorrectionAllowed"
+        resultSTR = "Multi-fold results:\n" + resultSTR
+        resultSTR += "F1 per fold: \n"
+        for i in range(len(F1_perfold)):
+            resultSTR += "fold" + str(i) + "  :  " + str(F1_perfold[i]) + "\n"
 
-        f = open(pathResult + self.name + str(self.alpha) + ".txt", "w+")
+        f = open(pathResult + self.name + "_" + strCanCorrect + "_" + str(self.alpha) + ".txt", "w+")
         f.write(resultSTR)
         f.close()

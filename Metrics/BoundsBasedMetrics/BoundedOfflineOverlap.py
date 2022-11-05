@@ -142,7 +142,7 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
                 SL += SL_loc
                 EL_loc = math.exp(-math.fabs(labelPred.endFrame - endGT) / (endGT - stGT))
                 EL += EL_loc
-            elif gtMax>self.alpha:
+            else: #if gtMax>self.alpha:
                 FP[classId] += 1
                 # if gtMax > 0:  # if there is no overlap with any GT bounds (took the first GT in the argmax)
                 #     flags[gtIndex] = 1
@@ -166,6 +166,7 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
         Precision_c, Recall_c, F1_c, Precision, Recall, F1, TPAll, FPAll, CountAll = self.GetPrecisionRecallF1(
             TP_per_class, FP_per_class,
             Count_per_class)
+        self.resultsToSummarize["IoU_F1"] = (self.alpha, F1)
         # print(sum([total_MatConf[i][i] for i in range(self.nbClass+1)]),TPAll)
         # print(total_MatConf)
         assert sum([total_MatConf[i][i] for i in range(self.nbClass + 1)]) == TPAll
@@ -224,12 +225,18 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
         F1_c_mf = np.average(F1_c_mf, axis=0)
         Precision_mf = np.average(Precision_mf, axis=0)
         Recall_mf = np.average(Recall_mf, axis=0)
+        F1_perfold = F1_mf
         F1_mf = np.average(F1_mf, axis=0)
 
         resultSTR = self.GetDescriptiveString(self.nbClass, None, None, None, Precision_c_mf, Recall_c_mf, F1_c_mf,
                                               Precision_mf, Recall_mf, F1_mf, None, None, None)
         resultSTR += "SL Score:  " + str(SL) + "\n"
         resultSTR += "EL Score:  " + str(EL) + "\n"
+
+        resultSTR = "Multi-fold results:\n" + resultSTR
+        resultSTR += "F1 per fold: \n"
+        for i in range(len(F1_perfold)):
+            resultSTR += "fold"+ str(i) +"  :  "+ str(F1_perfold[i]) + "\n"
 
         f = open(pathResult + self.name + str(self.alpha) + ".txt", "w+")
         f.write(resultSTR)
