@@ -31,12 +31,12 @@ def StrategyForPerFrameToBounds(predictCl)-> List[Label]:
             startPredict = i
     return bounds
 
-def drawSequence(path, name, GTStartEnd,predictionBound,labelsPredPerFrame,nbClass):
+def drawSequence(path, name, GTStartEnd:List[Label],predictionBound:List[Label],labelsPredPerFrame,nbClass):
     """
 
     :param name: str
-    :param GTStartEnd: List[ActionID, startFrame, endFrame]
-    :param predictionBound: List[ActionID, startFrame, endFrame]
+    :param GTStartEnd: List[Label]
+    :param predictionBound: List[Label]
     :param labelsPredPerFrame: List[ActionID]
     :param seqLen: int, len of the sequence
     :param nbClass: int
@@ -65,7 +65,7 @@ def drawSequence(path, name, GTStartEnd,predictionBound,labelsPredPerFrame,nbCla
     # ax2.plot(series[1])
     # ax3.plot(series[2])
     # ax4.plot(series[3])
-    fig = plt.figure(figsize=(nbElem//step+1,nbRows),dpi=10)
+    fig = plt.figure(figsize=(nbElem//step+1,nbRows),dpi=2)
     # plt.tight_layout()
     axs = []
     # plt.suptitle("GT "+str(GTStartEnd[:,0])[1:-1],fontsize=45//3)
@@ -99,6 +99,18 @@ def drawSequence(path, name, GTStartEnd,predictionBound,labelsPredPerFrame,nbCla
         startSc = ((start)//step)*unitWidth
         rect = plt.Rectangle((startSc, 0), (end//step-start//step+1)*unitWidth, 2, facecolor=cmap(gtId))
         axGT.add_artist(rect)
+
+        actPoint = gt_start_end.actionPoint
+        if actPoint is not None:
+            startSc = ((actPoint) // step) * unitWidth
+            rect = plt.Rectangle((startSc, 0.1), unitWidth*1, 0.3, facecolor="white")
+            axGT.add_artist(rect)
+            startSc = ((actPoint) // step) * unitWidth
+            rect = plt.Rectangle((startSc, 0.4), unitWidth*1, 0.25, facecolor="red")
+            axGT.add_artist(rect)
+            startSc = ((actPoint) // step) * unitWidth
+            rect = plt.Rectangle((startSc, 0.65), unitWidth*1, 0.25, facecolor="black")
+            axGT.add_artist(rect)
         # print("ax,",ax)
 
     axPred = plt.subplot(gs[4:11,:])

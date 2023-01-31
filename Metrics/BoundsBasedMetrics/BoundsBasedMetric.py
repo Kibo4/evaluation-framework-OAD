@@ -56,7 +56,7 @@ class BoundsBasedMetric(Metric):
         return Precision_c, Recall_c, F1_c, Precision, Recall, F1, TPAll, FPAll, CountAll
 
     def GetDescriptiveString(self, nbClass, TP_per_class, FP_per_class, Count_per_class, Precision_c, Recall_c, F1_c,
-                             Precision, Recall, F1, TPAll, FPAll, CountAll, total_NTtoD_per_class=None, total_NTtoD = None):
+                             Precision, Recall, F1, TPAll, FPAll, CountAll, NTtoD_per_class=None, NTtoD_avg = None):
         space = 6
         resultSTR = "Per class score : \n"
         resultSTR += "class              : " + " ; ".join([str(i) + " "*(space-len(str(i)) )for i in range(nbClass+1)]) + "\n"
@@ -70,10 +70,10 @@ class BoundsBasedMetric(Metric):
             [("%.3f" % v) + " "*(space-len("%.3f" % v)) if v is not None else "None"+" "*(space-4) for v in Recall_c]) + "\n"
         resultSTR += "FScore    per class: " + " ; ".join(
             [("%.3f" % v) + " "*(space-len("%.3f" % v)) if v is not None else "None"+" "*(space-4) for v in F1_c]) + "\n"
-        if total_NTtoD_per_class is not None:
+        if NTtoD_per_class is not None:
             # print("total_NTtoD_per_class", total_NTtoD_per_class)
             resultSTR += "NTtoD     per class: " + " ; ".join(
-                [("%.3f" % v) + " " * (space - len("%.3f" % v)) if v is not None else "None"+" "*(space-4) for v in total_NTtoD_per_class]) + "\n"
+                [("%.3f" % v) + " " * (space - len("%.3f" % v)) if v is not None else "None"+" "*(space-4) for v in NTtoD_per_class]) + "\n"
         resultSTR += "\n"
         resultSTR += "Overall score: \n"
         if TPAll is not None:
@@ -83,6 +83,6 @@ class BoundsBasedMetric(Metric):
         resultSTR += "Precision: " + ("%.3f" % Precision if Precision is not None else "None") + "\n"
         resultSTR += "Recall:    " + ("%.3f" % Recall if Recall is not None else "None") + "\n"
         resultSTR += "FScore:    " + ("%.3f" % F1 if F1 is not None else "None") + "\n"
-        if total_NTtoD is not None:
-            resultSTR += "NTtoD:     " + ("%.3f" % total_NTtoD if total_NTtoD is not None else "None" )+ "\n"
+        if NTtoD_avg is not None:
+            resultSTR += "NTtoD:     " + ("%.3f" % NTtoD_avg if NTtoD_avg is not None else "None") + "\n"
         return resultSTR

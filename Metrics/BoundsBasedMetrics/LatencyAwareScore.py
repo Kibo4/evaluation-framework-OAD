@@ -137,6 +137,7 @@ class LatencyAwareScore(BoundsBasedMetric):
 
         resultSTR = self.GetDescriptiveString(self.nbClass, None, None, None, Precision_c_mf, Recall_c_mf, F1_c_mf,
                                               Precision_mf, Recall_mf, F1_mf, None, None, None, None)
+        resultSTR += "Std dev fscore: " + str("%.3f" % np.std(F1_per_fold))+"\n"
         resultSTR += "F1 per fold: \n"
         for i in range(len(F1_per_fold)):
             resultSTR += "fold"+ str(i) +"  :  "+ str(F1_per_fold[i]) + "\n"

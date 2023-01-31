@@ -43,8 +43,8 @@ class ActionBasedScore(BoundsBasedMetric):
         return total_TP_per_class, total_FP_per_class, total_Count_per_class
 
     def bestMatching(self, gtLabel: List[Label], prediction: Label):
-        closer = list(filter(lambda x: (prediction.startFrame - x.startFrame) >= 0,
-                             sorted(gtLabel, key=lambda x: prediction.startFrame - x.startFrame)))
+        closer = list(filter(lambda x: abs(prediction.startFrame - x.startFrame) >= 0,
+                             sorted(gtLabel, key=lambda x: abs(prediction.startFrame - x.startFrame))))
         if len(closer) == 0:
             return None,None
         return closer[0], gtLabel.index(closer[0])
@@ -61,7 +61,7 @@ class ActionBasedScore(BoundsBasedMetric):
 
         for pred in prediction:
             closer,idCloser = self.bestMatching(labels, pred)
-            if closer is not None and closer.classID == pred.classID and (pred.startFrame - closer.startFrame) <= self.T_tolerance:
+            if  closer is not None and tags[idCloser]==0 and closer.classID == pred.classID and (pred.startFrame - closer.startFrame) <= self.T_tolerance:
                 tags[idCloser] = 1
                 TP[closer.classID] += 1
             else:

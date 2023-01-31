@@ -20,7 +20,7 @@ from Metrics.FrameBasedMetrics.FrameBasedMetric import FrameBasedMetric
 from Metrics.FrameBasedMetrics.PerFrame_All import PerFrame_All
 from Metrics.FrameBasedMetrics.SmoothRatioPrediction_Liu import SmoothRatioObservation_Liu
 
-alphas_BoundedOverlap = [0.0, 0.2, 0.4, 0.6, 0.8, 0.95]
+alphas_BoundedOverlap = [0.0,0.2,0.4,0.6,0.8,0.95]
 tolerance_T = 4  # 4 frames, for Action based F1 (Bloom G3D)
 
 #Latency aware
@@ -33,9 +33,11 @@ summary = True
 CURRENT_APPROACH_NAME.NAME = "OLT-C3D"
 def defineMetricsBounded(nbClass):
     metricsBounded = []
-    # metricsBounded += [BoundedOfflineOverlap(a, nbClass, exportPerSequenceDetailResult) for a in
-    #                    alphas_BoundedOverlap]
+    metricsBounded += [BoundedOfflineOverlap(a, nbClass, exportPerSequenceDetailResult) for a in
+                       alphas_BoundedOverlap]
     metricsBounded += [BoundedOnlineDetectionOverlap(a, nbClass, canCorrect, exportPerSequenceDetailResult) for a in
+                       alphas_BoundedOverlap]
+    metricsBounded += [BoundedOnlineDetectionOverlap(a, nbClass, True, exportPerSequenceDetailResult) for a in
                        alphas_BoundedOverlap]
     metricsBounded += [ActionBasedScore(tolerance_T, nbClass, exportPerSequenceDetailResult)]
     metricsBounded += [DetectionToActionPoint(nbClass, exportPerSequenceDetailResult)]
@@ -251,9 +253,19 @@ def EvaluatePerFramePrediction(pathLabels, pathFramesPrediction, metricsFramebas
 
 
 # pathProtocole = "C:\workspace2\Datasets\OAD\log\protocole.txt"
-pathProtocole = "C:\workspace2\Datasets\G3D\protocoleOLT.txt"
+# pathProtocole = "C:\workspace2\Datasets\OAD\log\protocoleVariants.txt"
+# pathProtocole = "C:\workspace2\Datasets\G3D\protocole.txt"
+# pathProtocole = "C:\workspace2\Datasets\MAD\protocole.txt"
+# pathProtocole = "C:\workspace2\Datasets\G3D\protocoleOLT.txt"
+# pathProtocole = "C:\workspace2\Datasets\MSRC12\protocoleOLT.txt"
+# pathProtocole = "C:\workspace2\Datasets\MSRC12\protocoleJCRNN.txt"
 # pathProtocole = "C:\workspace2\Datasets\OAD\log\protocoleOLT.txt"
-# pathProtocole = "C:\workspace2\Datasets\Chalearn\protocoleOLT.txt"
+# pathProtocole = "C:\workspace2\Datasets\OAD\log\protocoleSSNet.txt"
+# pathProtocole = "C:\workspace2\Datasets\G3D\protocoleSSNet.txt"
+# pathProtocole = "C:\workspace2\Datasets\MSRC12\protocoleSSNet.txt"
+# pathProtocole = "C:\workspace2\Datasets\Chalearn\protocoleSSNet.txt"
+pathProtocole = "C:\workspace2\Datasets\Chalearn\protocoleOLT.txt"
 # pathProtocole = "C:\workspace2\Datasets\Chalearn\protocole.txt"
+# pathProtocole = "C:\workspace2\Datasets\Chalearn\protocoleVariants.txt"
 
 EvaluationGivenOneProtocoleFile(pathProtocole)
