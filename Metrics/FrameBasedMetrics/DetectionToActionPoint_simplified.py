@@ -74,7 +74,6 @@ class DetectionToActionPoint_simplified(FrameBasedMetric):
             " ; ".join(list(["{:.2f}".format(v) for v in GoodPredictions]))) + "\n"
         res += "PredictionsDone,\n" + str(
             " ; ".join(list(["{:.2f}".format(v) for v in PredictionsDone]))) + "\n"
-        pathOutput += self.name
         f = open(pathOutput, "w+")
         f.write(res)
         f.close()

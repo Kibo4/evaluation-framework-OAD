@@ -48,8 +48,9 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
             TP_per_class, FP_per_class, Count_per_class, Mat_conf, sum_NTtoD_seq_per_class = self.EvaluateSequence(
                 sequence[i],
                 prediction[i])
+            # print(TP_per_class)
             NTtoD_avg = np.sum(sum_NTtoD_seq_per_class, axis=0) / sum(TP_per_class) if sum(
-                TP_per_class) is not None else None
+                TP_per_class) is not None and sum(TP_per_class) != 0 else None
             if self.exportPerSequenceDetailResult:
                 pathSeq = pathExport + "/Sequence/" + sequence[i].name + "/"
                 if not os.path.exists(pathSeq):
@@ -201,9 +202,10 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
             f.write(resultSTR)
             f.close()
 
-    def AggregateMultiFold(self, resultsFolds: List, pathResult: str):
+    def AggregateMultiFold(self, resultsFolds: List, pathResult: str, filesInFold):
         """
         Aggregate the results of the multi-fold cross-validation using macro-averaging
+        :param filesInFold:
         :param resultsFolds: the TP,FP and count for each fold
         :return:
         """
@@ -226,6 +228,13 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
             F1_mf.append(F1)
             NTtoD_c_mf.append(NTtoD_c)
             total_NTtoD_avgs.append(total_NTtoD_avg)
+
+        stdF1_mf = np.std(F1_mf)
+        stdPrecision_mf = np.std(Precision_mf)
+        stdRecall_mf = np.std(Recall_mf)
+        stdNTtoD_c_mf = np.std([x for x in total_NTtoD_avgs if x is not None])
+
+
         Precision_c_mf = np.average(Precision_c_mf, axis=0)
         Recall_c_mf = np.average(Recall_c_mf, axis=0)
         F1_c_mf = np.average(F1_c_mf, axis=0)
@@ -250,12 +259,12 @@ class BoundedOnlineDetectionOverlap(BoundsBasedMetric):
 
         resultSTR = self.GetDescriptiveString(self.nbClass, None, None, None, Precision_c_mf, Recall_c_mf, F1_c_mf,
                                               Precision_mf, Recall_mf, F1_mf, None, None, None, NTtoD_c_avg_mf,
-                                              total_NTtoD_avgs)
+                                              total_NTtoD_avgs, stdPrecision_mf, stdRecall_mf, stdF1_mf, stdNTtoD_c_mf)
         strCanCorrect = "canCorrect" if self.canCorrect else "noCorrectionAllowed"
         resultSTR = "Multi-fold results:\n" + resultSTR
         resultSTR += "F1 per fold: \n"
         for i in range(len(F1_perfold)):
-            resultSTR += "fold" + str(i) + "  :  " + str(F1_perfold[i]) + "\n"
+            resultSTR += "fold" + str(i) + "  :  " + "%.4f"%F1_perfold[i] + "\n"
 
         f = open(pathResult + self.name + "_" + strCanCorrect + "_" + str(self.alpha) + ".txt", "w+")
         f.write(resultSTR)

@@ -13,6 +13,8 @@ from Metrics.ExistingResult import ExistingResult, CURRENT_APPROACH_NAME
 class DetectionToActionPoint(BoundsBasedMetric):
     """
     This is the metric used in the paper of Boulahia, RFIAP 2018. (hardest protocol)
+
+    action C1 action is considered, start from AP-26 to AP+15
     Example :
         À AP-15, detect C2.
         À AP-7, detect C1.
@@ -20,17 +22,13 @@ class DetectionToActionPoint(BoundsBasedMetric):
         À AP+6, detect C1.
         À AP+10 and before the end, detect C2
     Then :
+        - for time AP-26: we have : TP = 0 , FP=5 et FN=1
         - for time AP-20: we have : TP = 0 , FP=5 et FN=1
         - for time AP-15: we have : TP = 0 , FP=5 et FN=1
         - for time AP-10: we have : TP = 0 , FP=5 et FN=1
         - for time AP-7 (and after): we have : TP = 1 , FP=4 FN=0
 
     :param nbClass: the number of classes
-    :param pathCuDiSplit: the path to find the CuDi details (number of temporal frames per CuDi frames)
-    :param pathLabelOriginal: the path to find the original label description per sequence ( without seq file name)
-    :param nbFrameBefore: the nubmer of frame before the action point to Evaluate
-    :param file: the name of the sequence
-    :param GT: the ground truth per CuDi frame
     :return:Tp,FP,FN
     """
 
@@ -132,7 +130,10 @@ class DetectionToActionPoint(BoundsBasedMetric):
                     for i in range(len(classesFound)):
                         if classesFound[i][0] == actId and \
                                 (actId not in np.array(classesFound)[:i, 0]) and \
-                                classesFound[i][1] <= endFractionObsFrameTemporal__T:  # else this is not the moment
+                                classesFound[i][1] <= endFractionObsFrameTemporal__T:
+                            # if the predicted class is the correct one
+                            # and if the correct class has not been predicted before
+                            # and if the prediction is before the current moment (endFractionObsFrameTemporal__T)
                             TruePositive[indext][actId] += 1
                         else:
                             # quite hard penalty for the last condition (class fired after the evaluation moment)
@@ -199,8 +200,8 @@ class DetectionToActionPoint(BoundsBasedMetric):
             FPsum = sum(FP)
             FNsum = sum(FN)
             actionsSum = sum(nbAct)
-            precisionForFrame = TPsum / (TPsum + FPsum)  if TPsum+ FPsum != 0 else 0
-            recallForFrame = TPsum / (TPsum + FNsum) if TPsum+ FNsum != 0 else 0
+            precisionForFrame = TPsum / (TPsum + FPsum) if TPsum + FPsum != 0 else 0
+            recallForFrame = TPsum / (TPsum + FNsum) if TPsum + FNsum != 0 else 0
             fmeasureForFrame = 2 * precisionForFrame * recallForFrame / \
                                (precisionForFrame + recallForFrame) if precisionForFrame + recallForFrame != 0 else 0
             # print("actionsSum",actionsSum)
@@ -208,7 +209,7 @@ class DetectionToActionPoint(BoundsBasedMetric):
             # print("FPsum",FPsum)
             # print("FNsum",FNsum)
             # is equivalent to TAR, TP/All
-            accuracyForFrame = TPsum / (TPsum + FNsum + FPsum) if TPsum+ FNsum+ FPsum != 0 else 0
+            accuracyForFrame = TPsum / (TPsum + FNsum + FPsum) if TPsum + FNsum + FPsum != 0 else 0
             precisionsAveragePerFrame.append(precisionForFrame)
             recallsAveragePerFrame.append(recallForFrame)
             fmeasureAveragePerFrame.append(fmeasureForFrame)
@@ -233,16 +234,17 @@ class DetectionToActionPoint(BoundsBasedMetric):
                                                                                              FalsePositive,
                                                                                              FalseNegative,
                                                                                              nbAction)
-        precisionForFramesPerClass = np.divide(TruePositive, TruePositive + FalsePositive, out=np.zeros_like(TruePositive),
+        precisionForFramesPerClass = np.divide(TruePositive, TruePositive + FalsePositive,
+                                               out=np.zeros_like(TruePositive),
                                                where=TruePositive + FalsePositive != 0)
         recallForFramesPerClass = np.divide(TruePositive, TruePositive + FalseNegative, out=np.zeros_like(TruePositive),
                                             where=TruePositive + FalseNegative != 0)
         # precisionForFramesPerClass = TruePositive / (TruePositive + FalsePositive)  # TP/PredictedPositiv
         # recallForFramesPerClass = TruePositive / (TruePositive + FalseNegative)  # TP/RealPositiv
         fmeasureForFramesPerClass = np.divide(2 * precisionForFramesPerClass * recallForFramesPerClass,
-                                            precisionForFramesPerClass + recallForFramesPerClass,
-                                            out=np.zeros_like(precisionForFramesPerClass),
-                                            where=precisionForFramesPerClass + recallForFramesPerClass != 0)
+                                              precisionForFramesPerClass + recallForFramesPerClass,
+                                              out=np.zeros_like(precisionForFramesPerClass),
+                                              where=precisionForFramesPerClass + recallForFramesPerClass != 0)
         # fmeasureForFramesPerClass = 2 * precisionForFramesPerClass * recallForFramesPerClass / (
         #         precisionForFramesPerClass + recallForFramesPerClass)
         accuracyAveragePerFrame = np.divide(TruePositive, TruePositive + FalseNegative + FalsePositive,
@@ -279,7 +281,7 @@ class DetectionToActionPoint(BoundsBasedMetric):
                         "The furnished existing results are not iterable, give a list of existing results for metric ",
                         self.name)
                 plt.legend(legend)
-                plt.savefig(pathOutput[:-4]+"Comparison", bbox_inches='tight')
+                plt.savefig(pathOutput[:-4] + "Comparison", bbox_inches='tight')
 
             plt.close()
 

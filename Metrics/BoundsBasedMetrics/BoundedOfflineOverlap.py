@@ -54,7 +54,7 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
                     os.makedirs(pathSeq)
 
                 self.ExportPerformance(TP_per_class, FP_per_class, Count_per_class, Mat_conf,
-                                       SL/sum(Count_per_class), EL/sum(Count_per_class),
+                                       SL / sum(Count_per_class), EL / sum(Count_per_class),
                                        pathSeq + self.name + str(self.alpha) + ".txt")
 
             total_TP_per_class += TP_per_class
@@ -63,9 +63,9 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
             total_matconf += Mat_conf
             SL_Score += SL
             EL_Score += EL
-        SL_Score /= sum(total_Count_per_class) # divide by the total number of labels, since its 0 for FN
+        SL_Score /= sum(total_Count_per_class)  # divide by the total number of labels, since its 0 for FN
         EL_Score /= sum(total_Count_per_class)
-        assert SL_Score<= 1
+        assert SL_Score <= 1
 
         self.ExportPerformance(total_TP_per_class, total_FP_per_class, total_Count_per_class, total_matconf,
                                SL_Score, EL_Score,
@@ -142,7 +142,7 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
                 SL += SL_loc
                 EL_loc = math.exp(-math.fabs(labelPred.endFrame - endGT) / (endGT - stGT))
                 EL += EL_loc
-            else: #if gtMax>self.alpha:
+            else:  # if gtMax>self.alpha:
                 FP[classId] += 1
                 # if gtMax > 0:  # if there is no overlap with any GT bounds (took the first GT in the argmax)
                 #     flags[gtIndex] = 1
@@ -175,7 +175,7 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
                                           display_labels=[i for i in
                                                           range(len(TP_per_class))])
             fig, ax = plt.subplots(figsize=(15, 15))
-            disp.plot(include_values=True, cmap=plt.cm.Blues, xticks_rotation="vertical", values_format=".0f",ax=ax)
+            disp.plot(include_values=True, cmap=plt.cm.Blues, xticks_rotation="vertical", values_format=".0f", ax=ax)
             plt.savefig(path[:-4] + "_ConfMatrix.png")
             plt.close()
             plt.close(fig)
@@ -193,9 +193,10 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
             f.write(resultSTR)
             f.close()
 
-    def AggregateMultiFold(self, resultsFolds: List, pathResult: str):
+    def AggregateMultiFold(self, resultsFolds: List, pathResult: str, filesInFold):
         """
         Aggregate the results of the multi-fold cross-validation using macro-averaging
+        :param filesInFold:
         :param resultsFolds: the TP,FP and count for each fold
         :return:
         """
@@ -205,8 +206,8 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
         Precision_mf = []
         Recall_mf = []
         F1_mf = []
-        SL = 0
-        EL = 0
+        SL = []
+        EL = []
         for TP_c, FP_c, Count_c, SL_Score, EL_Score in resultsFolds:
             Precision_c, Recall_c, F1_c, Precision, Recall, F1, _, _, _ = self.GetPrecisionRecallF1(TP_c, FP_c, Count_c)
             Precision_c_mf.append(Precision_c)
@@ -215,11 +216,18 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
             Precision_mf.append(Precision)
             Recall_mf.append(Recall)
             F1_mf.append(F1)
-            SL += SL_Score
-            EL += EL_Score
+            SL.append(SL_Score)
+            EL.append(EL_Score)
 
-        SL /= len(resultsFolds)
-        EL /= len(resultsFolds)
+        stdDevSL = np.std(SL)
+        stdDevEL = np.std(EL)
+        SL = np.average(SL)
+        EL = np.average(EL)
+
+        stdPrecision_mf = np.std(Precision_mf)
+        stdRecall_mf = np.std(Recall_mf)
+        stdF1_mf = np.std(F1_mf)
+
         Precision_c_mf = np.average(Precision_c_mf, axis=0)
         Recall_c_mf = np.average(Recall_c_mf, axis=0)
         F1_c_mf = np.average(F1_c_mf, axis=0)
@@ -229,14 +237,15 @@ class BoundedOfflineOverlap(BoundsBasedMetric):
         F1_mf = np.average(F1_mf, axis=0)
 
         resultSTR = self.GetDescriptiveString(self.nbClass, None, None, None, Precision_c_mf, Recall_c_mf, F1_c_mf,
-                                              Precision_mf, Recall_mf, F1_mf, None, None, None)
-        resultSTR += "SL Score:  " + str(SL) + "\n"
-        resultSTR += "EL Score:  " + str(EL) + "\n"
+                                              Precision_mf, Recall_mf, F1_mf, None, None, None, None, None,
+                                              stdPrecision_mf, stdRecall_mf, stdF1_mf,None)
+        resultSTR += "SL Score:  " + "%.3f"%SL + " +- %.3f" % stdDevSL + "\n"
+        resultSTR += "EL Score:  " + "%.3f"%EL + " +- %.3f" % stdDevEL + "\n"
 
         resultSTR = "Multi-fold results:\n" + resultSTR
         resultSTR += "F1 per fold: \n"
         for i in range(len(F1_perfold)):
-            resultSTR += "fold"+ str(i) +"  :  "+ str(F1_perfold[i]) + "\n"
+            resultSTR += "fold" + str(i) + "  :  " + "%.4f"%F1_perfold[i] + "\n"
 
         f = open(pathResult + self.name + str(self.alpha) + ".txt", "w+")
         f.write(resultSTR)

@@ -44,8 +44,8 @@ class PerFrame_All(FrameBasedMetric):
             flattedPred += prediction[i]
             ft = sequence[i].getPerFrameLabel()
             if len(prediction[i]) < len(ft):
-                if len(ft) - len(prediction[i]) > 1:
-                    print("Warning: label of "+sequence[i].name+" is shorter than the sequence length of ",len(prediction[i])-len(ft))
+                if len(ft) - len(prediction[i]) > 2:
+                    print("Warning: prediction of "+sequence[i].name+" is shorter than the sequence length of ",len(ft)-len(prediction[i]))
                 ft = ft[:len(prediction[i])]
 
             flattedTrue += list(np.pad(ft, (0, len(prediction[i]) - len(ft)), 'constant',constant_values=0))
@@ -62,7 +62,7 @@ class PerFrame_All(FrameBasedMetric):
                         recall_perClass, f1_perClass, roc_auc_perClass)
         return acc,balanced_acc,acc_onlyClass,precision,recall,f1,precision_micro,recall_micro,f1_micro,precision_perClass,recall_perClass,f1_perClass
 
-    def AggregateMultiFold(self, outputResultMetric, pathOutputResultGeneral):
+    def AggregateMultiFold(self, outputResultMetric, pathOutputResultGeneral, filesFold):
         acc = []
         balanced_acc = []
         acc_onlyClass = []

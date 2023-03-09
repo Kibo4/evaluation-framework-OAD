@@ -74,20 +74,20 @@ class SmoothRatioObservation_Liu(FrameBasedMetric):
         plt.savefig(pathOutput[:-4]+".png", bbox_inches='tight')
         plt.close()
 
-    def AggregateMultiFold(self, outputResultMetric:List, pathResult):
+    def AggregateMultiFold(self, outputResultMetric: List, pathOutputResultGeneral, filesFold):
         result = np.average(outputResultMetric, axis=0)
 
         res = ""
         res += "accuracyPredictionPerFrame,\n" + str(
             " ; ".join(list(["{:.2f}".format(v) for v in result]))) + "\n"
         # print(res)
-        f = open(pathResult +self.name+ ".txt", "w+")
+        f = open(pathOutputResultGeneral +self.name+ ".txt", "w+")
         f.write(res)
         f.close()
 
         plt.plot(self.predictAt, result, color="red")
         plt.xlabel("Observation Ratio")
         plt.ylabel("Accuracy")
-        plt.savefig(pathResult +self.name+".png", bbox_inches='tight')
-        plt.savefig(pathResult +self.name+".eps", bbox_inches='tight', format='eps')
+        plt.savefig(pathOutputResultGeneral +self.name+".png", bbox_inches='tight')
+        plt.savefig(pathOutputResultGeneral +self.name+".eps", bbox_inches='tight', format='eps')
         plt.close()

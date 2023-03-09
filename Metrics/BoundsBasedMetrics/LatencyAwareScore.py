@@ -35,7 +35,6 @@ class LatencyAwareScore(BoundsBasedMetric):
         self.deltaFrames = deltaFrames
         self.useStartFrameInsteadOfNegativeDelta = useStartFrameInsteadOfNegativeDelta
 
-
     def Evaluate(self, sequence: List[Sequence], prediction: List[List[Label]], pathExport: str):
         assert len(sequence) == len(prediction)
         total_TP_per_class = np.zeros([self.nbClass + 1])
@@ -47,7 +46,7 @@ class LatencyAwareScore(BoundsBasedMetric):
             os.makedirs(pathExport)
         for i in range(len(sequence)):
             TP_per_class, FP_per_class, Count_per_class, Mat_conf = self.EvaluateSequence(sequence[i],
-                                                                                                     prediction[i])
+                                                                                          prediction[i])
 
             if self.exportPerSequenceDetailResult:
                 pathSeq = pathExport + "/Sequence/" + sequence[i].name + "/"
@@ -55,7 +54,8 @@ class LatencyAwareScore(BoundsBasedMetric):
                     os.makedirs(pathSeq)
 
                 self.ExportPerformance(TP_per_class, FP_per_class, Count_per_class, Mat_conf,
-                                       pathSeq + self.name + "_" + strUseStartFrameToEvaluate + "_" + str(self.deltaFrames) + ".txt")
+                                       pathSeq + self.name + "_" + strUseStartFrameToEvaluate + "_" + str(
+                                           self.deltaFrames) + ".txt")
 
             total_TP_per_class += TP_per_class
             total_FP_per_class += FP_per_class
@@ -63,7 +63,8 @@ class LatencyAwareScore(BoundsBasedMetric):
             total_matconf += Mat_conf
 
         self.ExportPerformance(total_TP_per_class, total_FP_per_class, total_Count_per_class, total_matconf,
-                               pathExport + "/" + self.name + "_" + strUseStartFrameToEvaluate + "_" + str(self.deltaFrames) + ".txt")
+                               pathExport + "/" + self.name + "_" + strUseStartFrameToEvaluate + "_" + str(
+                                   self.deltaFrames) + ".txt")
         # precision_per_class = total_TP_per_class / (total_TP_per_class + total_FP_per_class)
         # recall_per_class = total_TP_per_class / (total_TP_per_class + total_Count_per_class)
         # F1_per_class = 2 * precision_per_class * recall_per_class / (precision_per_class + recall_per_class)
@@ -89,13 +90,15 @@ class LatencyAwareScore(BoundsBasedMetric):
                 continue
 
             # get the GT which match the best the given prediction
-            idLabel, labelGT = self.findCorrepondingGT(labelPred, sequence.labels,self.deltaFrames, self.useStartFrameInsteadOfNegativeDelta)
+            idLabel, labelGT = self.findCorrepondingGT(labelPred, sequence.labels, self.deltaFrames,
+                                                       self.useStartFrameInsteadOfNegativeDelta)
             if labelGT == -1:
                 FP[classId] += 1
                 MatConf[0, classId] += 1
                 continue
 
-            if classId == labelGT :
+            if classId == labelGT:
+                # accordingly to the original paper [Fothergill2012], no FP is counted if already flagged, just ignored
                 if flags[idLabel] == 0:
                     TP[classId] += 1
                     MatConf[classId, classId] += 1
@@ -106,9 +109,10 @@ class LatencyAwareScore(BoundsBasedMetric):
 
         return TP, FP, nbPerclasses, MatConf
 
-    def AggregateMultiFold(self, resultsFolds: List, pathResult: str):
+    def AggregateMultiFold(self, resultsFolds: List, pathResult: str, filesInFold:List[str]):
         """
         Aggregate the results of the multi-fold cross-validation using macro-averaging
+        :param filesInFold:
         :param resultsFolds: the TP,FP and count for each fold
         :return:
         """
@@ -127,6 +131,11 @@ class LatencyAwareScore(BoundsBasedMetric):
             Precision_mf.append(Precision)
             Recall_mf.append(Recall)
             F1_mf.append(F1)
+
+        stdF1_mf = np.std(F1_mf)
+        stdPrecision_mf = np.std(Precision_mf)
+        stdRecall_mf = np.std(Recall_mf)
+
         Precision_c_mf = np.average(Precision_c_mf, axis=0)
         Recall_c_mf = np.average(Recall_c_mf, axis=0)
         F1_c_mf = np.average(F1_c_mf, axis=0)
@@ -135,15 +144,23 @@ class LatencyAwareScore(BoundsBasedMetric):
         F1_per_fold = F1_mf
         F1_mf = np.average(F1_mf, axis=0)
 
+
         resultSTR = self.GetDescriptiveString(self.nbClass, None, None, None, Precision_c_mf, Recall_c_mf, F1_c_mf,
-                                              Precision_mf, Recall_mf, F1_mf, None, None, None, None)
-        resultSTR += "Std dev fscore: " + str("%.3f" % np.std(F1_per_fold))+"\n"
+                                              Precision_mf, Recall_mf, F1_mf, None, None, None, None, None, stdPrecision_mf,
+                                              stdRecall_mf, stdF1_mf, None)
         resultSTR += "F1 per fold: \n"
         for i in range(len(F1_per_fold)):
-            resultSTR += "fold"+ str(i) +"  :  "+ str(F1_per_fold[i]) + "\n"
+            resultSTR += str(i)
+            try:
+                resultSTR += ". " + str(filesInFold[i])+" "
+            except  Exception as e:
+                raise e
+            resultSTR+= "\t :  " + ("%.5f" % F1_per_fold[i]) + "\n"
 
         strUseStartFrameToEvaluate = "useStartFrame" if self.useStartFrameInsteadOfNegativeDelta else "useActionPointLessDelta"
-        f = open(pathResult +  self.name + "_" + strUseStartFrameToEvaluate + "_" + str(self.deltaFrames) + "_MultiFold.txt", "w+")
+        f = open(
+            pathResult + self.name + "_" + strUseStartFrameToEvaluate + "_" + str(self.deltaFrames) + "_MultiFold.txt",
+            "w+")
         f.write(resultSTR)
         f.close()
 
@@ -162,7 +179,6 @@ class LatencyAwareScore(BoundsBasedMetric):
             TP_per_class, FP_per_class,
             Count_per_class)
         # self.resultsToSummarize["IoU_F1"] = (self.alpha, F1)
-
 
         # print(sum([total_MatConf[i][i] for i in range(self.nbClass+1)]),TPAll)
         # print(total_MatConf)
@@ -189,7 +205,8 @@ class LatencyAwareScore(BoundsBasedMetric):
             f.write(resultSTR)
             f.close()
 
-    def findCorrepondingGT(self, labelPred:Label, labels:List[Label], deltaFrames:int, useStartFrameInsteadOfNegativeDelta:bool):
+    def findCorrepondingGT(self, labelPred: Label, labels: List[Label], deltaFrames: int,
+                           useStartFrameInsteadOfNegativeDelta: bool):
         """
         Find the GT which match the start frame of prediction
         ie [startFrame,ActionPoint+deltaFrames] if useStartFrameInsteadOfNegativeDelta is True
@@ -200,12 +217,10 @@ class LatencyAwareScore(BoundsBasedMetric):
         :param useStartFrameInsteadOfNegativeDelta:
         :return:
         """
-        for index,labGT in enumerate(labels):
+        for index, labGT in enumerate(labels):
             useAsActionPoint = labGT.actionPoint if labGT.actionPoint is not None else labGT.endFrame
-            comparativeStartFrame = labGT.startFrame-deltaFrames if useStartFrameInsteadOfNegativeDelta \
-                                                else max(labGT.startFrame, useAsActionPoint - deltaFrames)
+            comparativeStartFrame = labGT.startFrame - deltaFrames if useStartFrameInsteadOfNegativeDelta \
+                else max(labGT.startFrame, useAsActionPoint - deltaFrames)
             if comparativeStartFrame <= labelPred.startFrame <= useAsActionPoint + deltaFrames:
                 return index, labGT.classID
         return -1, -1
-
-

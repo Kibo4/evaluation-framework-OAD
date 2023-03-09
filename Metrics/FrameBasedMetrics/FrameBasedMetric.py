@@ -20,5 +20,5 @@ class FrameBasedMetric(Metric):
         pass
 
     @abstractmethod
-    def AggregateMultiFold(self, outputResultMetric, pathOutputResultGeneral):
+    def AggregateMultiFold(self, outputResultMetric, pathOutputResultGeneral, filesFold):
         pass

@@ -93,7 +93,7 @@ class ActionBasedScore(BoundsBasedMetric):
 
 
 
-    def AggregateMultiFold(self, resultsFolds: List, pathResult: str):
+    def AggregateMultiFold(self, resultsFolds: List, pathResult: str, filesInFold):
         Precision_c_mf = []
         Recall_c_mf = []
         F1_c_mf = []
@@ -108,6 +108,11 @@ class ActionBasedScore(BoundsBasedMetric):
             Precision_mf.append(Precision)
             Recall_mf.append(Recall)
             F1_mf.append(F1)
+
+        stdPrecision_mf = np.std(Precision_mf)
+        stdRecall_mf = np.std(Recall_mf)
+        stdF1_mf = np.std(F1_mf)
+
         Precision_c_mf = np.average(Precision_c_mf, axis=0)
         Recall_c_mf = np.average(Recall_c_mf, axis=0)
         F1_c_mf = np.average(F1_c_mf, axis=0)
@@ -116,7 +121,8 @@ class ActionBasedScore(BoundsBasedMetric):
         F1_mf = np.average(F1_mf, axis=0)
 
         resultSTR = self.GetDescriptiveString(self.nbClass, None, None, None, Precision_c_mf, Recall_c_mf, F1_c_mf,
-                                              Precision_mf, Recall_mf, F1_mf, None, None, None)
+                                              Precision_mf, Recall_mf, F1_mf, None, None, None,None,None,
+                                              stdPrecision_mf, stdRecall_mf, stdF1_mf)
 
         f = open(pathResult + self.name + str(self.T_tolerance) + ".txt", "w+")
         f.write(resultSTR)

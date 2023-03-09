@@ -22,7 +22,7 @@ class BoundsBasedMetric(Metric):
         pass
 
     @abstractmethod
-    def AggregateMultiFold(self, resultsFolds: List, pathResult: str):
+    def AggregateMultiFold(self, resultsFolds: List, pathResult: str, filesInFold:List[str]):
         pass
 
     def GetPrecisionRecallF1(self, TP_per_class, FP_per_class, Count_per_class):
@@ -56,7 +56,8 @@ class BoundsBasedMetric(Metric):
         return Precision_c, Recall_c, F1_c, Precision, Recall, F1, TPAll, FPAll, CountAll
 
     def GetDescriptiveString(self, nbClass, TP_per_class, FP_per_class, Count_per_class, Precision_c, Recall_c, F1_c,
-                             Precision, Recall, F1, TPAll, FPAll, CountAll, NTtoD_per_class=None, NTtoD_avg = None):
+                             Precision, Recall, F1, TPAll, FPAll, CountAll, NTtoD_per_class=None, NTtoD_avg = None,
+                             stdPrecision_mf = None, stdRecall_mf = None, stdF1_mf = None,stdNTtoD_mf = None):
         space = 6
         resultSTR = "Per class score : \n"
         resultSTR += "class              : " + " ; ".join([str(i) + " "*(space-len(str(i)) )for i in range(nbClass+1)]) + "\n"
@@ -80,9 +81,13 @@ class BoundsBasedMetric(Metric):
             resultSTR += "TP:        " + str(TPAll) + "\n"
             resultSTR += "FP:        " + str(FPAll) + "\n"
             resultSTR += "Count:     " + str(CountAll) + "\n"
-        resultSTR += "Precision: " + ("%.3f" % Precision if Precision is not None else "None") + "\n"
-        resultSTR += "Recall:    " + ("%.3f" % Recall if Recall is not None else "None") + "\n"
-        resultSTR += "FScore:    " + ("%.3f" % F1 if F1 is not None else "None") + "\n"
+        stringSTD = " +- %.3f" % stdPrecision_mf if stdPrecision_mf is not None else ""
+        resultSTR += "Precision: " + ("%.3f" % Precision if Precision is not None else "None") + stringSTD + "\n"
+        stringSTD = " +- %.3f" % stdRecall_mf if stdRecall_mf is not None else ""
+        resultSTR += "Recall:    " + ("%.3f" % Recall if Recall is not None else "None") + stringSTD + "\n"
+        stringSTD = " +- %.3f" % stdF1_mf if stdF1_mf is not None else ""
+        resultSTR += "FScore:    " + ("%.3f" % F1 if F1 is not None else "None") + stringSTD + "\n"
         if NTtoD_avg is not None:
-            resultSTR += "NTtoD:     " + ("%.3f" % NTtoD_avg if NTtoD_avg is not None else "None") + "\n"
+            stringSTD = " +- %.3f" % stdNTtoD_mf if stdNTtoD_mf is not None else ""
+            resultSTR += "NTtoD:     " + ("%.3f" % NTtoD_avg if NTtoD_avg is not None else "None") + stringSTD + "\n"
         return resultSTR

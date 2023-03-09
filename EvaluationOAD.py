@@ -20,10 +20,10 @@ from Metrics.FrameBasedMetrics.FrameBasedMetric import FrameBasedMetric
 from Metrics.FrameBasedMetrics.PerFrame_All import PerFrame_All
 from Metrics.FrameBasedMetrics.SmoothRatioPrediction_Liu import SmoothRatioObservation_Liu
 
-alphas_BoundedOverlap = [0.0,0.2,0.4,0.6,0.8,0.95]
+alphas_BoundedOverlap = [0.0, 0.2, 0.4, 0.6, 0.8, 0.95]
 tolerance_T = 4  # 4 frames, for Action based F1 (Bloom G3D)
 
-#Latency aware
+# Latency aware
 delta_frames_latency = 10
 useStartFrameInsteadOfNegativeDelta = True
 
@@ -31,6 +31,12 @@ exportPerSequenceDetailResult = False
 canCorrect = False
 summary = True
 CURRENT_APPROACH_NAME.NAME = "OLT-C3D"
+boundsPredictionFolder = "Bounds/"
+framesPredictionFolder = "Frames/"
+outputResultFolder = "Results/"
+outputMFResultFolder = "ResultsMultiFold/"
+
+
 def defineMetricsBounded(nbClass):
     metricsBounded = []
     metricsBounded += [BoundedOfflineOverlap(a, nbClass, exportPerSequenceDetailResult) for a in
@@ -41,7 +47,8 @@ def defineMetricsBounded(nbClass):
                        alphas_BoundedOverlap]
     metricsBounded += [ActionBasedScore(tolerance_T, nbClass, exportPerSequenceDetailResult)]
     metricsBounded += [DetectionToActionPoint(nbClass, exportPerSequenceDetailResult)]
-    metricsBounded += [LatencyAwareScore(nbClass, exportPerSequenceDetailResult,delta_frames_latency, useStartFrameInsteadOfNegativeDelta)]
+    metricsBounded += [LatencyAwareScore(nbClass, exportPerSequenceDetailResult, delta_frames_latency,
+                                         useStartFrameInsteadOfNegativeDelta)]
     return metricsBounded
 
 
@@ -53,26 +60,21 @@ def defineMetricsPerFrame(nbClass):
     return metricsBounded
 
 
-
-
-
 def EvaluationGivenOneProtocoleFile(pathProtocoleFile):
     f = open(pathProtocoleFile, "r")
     lines = f.readlines()
     f.close()
     args = eval("".join(lines))
     # dbName = args["dbName"]
+    pathToEval = args["pathToEval"]
     pathLabel = args["pathLabel"]
-    pathBoundsPrediction = args["pathBoundsPrediction"]
-    pathFramesPrediction = args["pathFramesPrediction"]
-    pathOutputResult = args["pathOutputResult"]
     nbClass = args["nbClass"]
     doExportVisual = args["doExportVisual"]
     pathExistingResults = args["pathExistingResults"]
 
     if pathExistingResults is not None:
         print("Existing results will be loaded from: ", pathExistingResults)
-        try :
+        try:
             with open(pathExistingResults, "r") as f:
                 lines = f.readlines()
                 try:
@@ -80,9 +82,9 @@ def EvaluationGivenOneProtocoleFile(pathProtocoleFile):
                     print("set existing results", ExistingResult.existingResults)
                 except SyntaxError as e:
                     print(
-                      "Syntaxe error while reading existing results file. Please check the file, should be python syntax.",
-                      "File not used.",
-                      e.msg)
+                        "Syntaxe error while reading existing results file. Please check the file, should be python syntax.",
+                        "File not used.",
+                        e.msg)
                     ExistingResult.existingResults = None
         except FileNotFoundError as e:
             print("Existing results file not found. File not used.", e.strerror)
@@ -91,70 +93,66 @@ def EvaluationGivenOneProtocoleFile(pathProtocoleFile):
     metricsBounded = defineMetricsBounded(nbClass)
     metricsFramebased = defineMetricsPerFrame(nbClass)
 
-    filesBounds = os.listdir(pathBoundsPrediction)
-    if pathFramesPrediction is not None:
-        filesPerFrame = os.listdir(pathFramesPrediction)
-    doBoundsEval = True
-    doPerFrameEval = True
-    if len(filesBounds) == 0:
-        print("No files in the folder pathBoundsPrediction, will compute only per frame metrics")
-        doBoundsEval = False
-
-    if pathFramesPrediction is None or len(filesPerFrame) == 0:
-        print("No files in the folder pathFramesPrediction, will compute only bounds metrics")
-        doPerFrameEval = False
-
-    if not doBoundsEval and not doPerFrameEval:
-        raise Exception(
-            "No files in the folder pathBoundsPrediction and pathFramesPrediction, cannot not compute any metrics")
+    files = os.listdir(pathToEval)
+    assert len(files) != 0, "No files/folder in the pathEval. Need Bounds/Frames folders, or subfolders for multi folds"
 
     if doExportVisual:
-        ExportVisual(pathBoundsPrediction, pathFramesPrediction, pathLabel, pathOutputResult, nbClass)
+        ExportVisual(pathToEval, pathLabel, nbClass)
 
-    if doBoundsEval:
-        EvaluateBoundedPrediction(pathLabel, pathBoundsPrediction, metricsBounded, pathOutputResult)
-    if doPerFrameEval:
-        EvaluatePerFramePrediction(pathLabel, pathFramesPrediction, metricsFramebased, pathOutputResult)
+    # if doBoundsEval:
+    EvaluateBoundedPrediction(pathToEval, pathLabel, metricsBounded)
+    # if doPerFrameEval:
+    EvaluatePerFramePrediction(pathToEval, pathLabel, metricsFramebased)
 
 
-def ExportVisual(pathBoundsPrediction, pathFramesPrediction, pathLabel, pathOutputResult, nbClass):
+def ExportVisual(pathToEval, pathLabel, nbClass):
     labelsPredPerFrame = None
-    filesInFold = os.listdir(pathBoundsPrediction)
+    filesInFold = os.listdir(pathToEval)
+    # filter to avoid evntual Results folder
+    filesInFold = [f for f in filesInFold if not f.startswith(outputMFResultFolder[:-1]) and not f.startswith(outputResultFolder[:-1])]
     foldsPredFolders = [""]
-    if os.path.isdir(pathBoundsPrediction+filesInFold[0]): # multi folds
-        foldsPredFolders = [ f + "/" for f in filesInFold]
+    if boundsPredictionFolder[:-1] not in filesInFold:  # multi folds
+        print("Multi folds detected")
+        foldsPredFolders = [f + "/" for f in filesInFold]
+
     for ifoldFolder in range(len(foldsPredFolders)):
-        filesInFold = os.listdir(pathBoundsPrediction+foldsPredFolders[ifoldFolder])
-        if os.path.isdir(pathBoundsPrediction+foldsPredFolders[ifoldFolder] + filesInFold[0]):
-            raise Exception("Sub Folders founds in pathBoundsPrediction, No sub-fold allowed",pathBoundsPrediction+foldsPredFolders[ifoldFolder] + filesInFold[0], "is a directory")
+        pathBoundForThisFold = pathToEval + foldsPredFolders[ifoldFolder] + "/" + boundsPredictionFolder
+        filesInFold = os.listdir(pathBoundForThisFold)
+        if os.path.isdir(pathBoundForThisFold + filesInFold[0]):
+            raise Exception("Sub Folders founds in pathBoundsPrediction, No sub-fold allowed",
+                            pathBoundForThisFold + filesInFold[0], "is a directory")
+        pathFramesPrediction = pathToEval + foldsPredFolders[ifoldFolder] + "/" + framesPredictionFolder
         for file in filesInFold:
             labelsGT = Label.LabelsFromFile(pathLabel + file)
-            labelsPred = Label.LabelsFromFile(pathBoundsPrediction+foldsPredFolders[ifoldFolder] + file)
-            if pathFramesPrediction is not None:
-                labelsPredPerFrame = ReadPerFramePrediction(pathFramesPrediction+foldsPredFolders[ifoldFolder] + file)
-            drawSequence(pathOutputResult + "Visual/" +foldsPredFolders[ifoldFolder], file, labelsGT, labelsPred, labelsPredPerFrame, nbClass)
+            labelsPred = Label.LabelsFromFile(pathBoundForThisFold + file)
+            if os.path.exists(pathFramesPrediction + file):
+                labelsPredPerFrame = ReadPerFramePrediction(pathFramesPrediction + file)
+            drawSequence(pathToEval+foldsPredFolders[ifoldFolder] + outputResultFolder + "Visual/", file, labelsGT, labelsPred,
+                         labelsPredPerFrame, nbClass)
 
 
-def EvaluateBoundedPrediction(pathLabels: str, pathBoundsPrediction: str, metricsBounded: List[BoundsBasedMetric],
-                              pathOutputResultGeneral: str):
-    print("Evaluation of Bounded Prediction")
-    pathOutputResultGeneral = pathOutputResultGeneral + "BoundsBasedEval/"
-    files = os.listdir(pathBoundsPrediction)
+def EvaluateBoundedPrediction(pathToEval, pathLabels: str, metricsBounded: List[BoundsBasedMetric]):
+    print("Bounded Evaluations")
+    folderBoundBasedEval = "BoundBasedEval/"
+    filesInFold = os.listdir(pathToEval)
+    # filter to avoid evntual Results folder
+    filesInFold = [f for f in filesInFold if not f.startswith(outputMFResultFolder[:-1]) and not f.startswith(outputResultFolder[:-1])]
+
     multiFold = False
-    foldsPredFolders = [pathBoundsPrediction]
-    pathOutputResults = [pathOutputResultGeneral]
-    if os.path.isdir(pathBoundsPrediction+files[0]):
-        print("Folders founds in pathBoundsPrediction, consider Mutli-Fold evaluation")
+    foldsPredFolders = [pathToEval+boundsPredictionFolder]
+    pathOutputResults = [pathToEval+outputResultFolder + folderBoundBasedEval]
+    if boundsPredictionFolder[:-1] not in filesInFold:
+        print("\t Mutli-Fold evaluation")
         multiFold = True
-        foldsPredFolders = [pathBoundsPrediction + f + "/" for f in files]
-        pathOutputResults = [pathOutputResultGeneral + f + "/" for f in files]
-        print("folds", foldsPredFolders)
+        foldsPredFolders = [pathToEval+f + "/" + boundsPredictionFolder for f in filesInFold]
+        pathOutputResults = [pathToEval+f + "/" + outputResultFolder + folderBoundBasedEval for f in filesInFold]
 
     fold: List[Tuple[List[Sequence], List[List[Label]]]] = []
     for ifoldFolder in range(len(foldsPredFolders)):
         filesFold = os.listdir(foldsPredFolders[ifoldFolder])
         if os.path.isdir(foldsPredFolders[ifoldFolder] + filesFold[0]):
-            raise Exception("Sub Folders founds in pathBoundsPrediction, No sub-fold allowed",foldsPredFolders[ifoldFolder] + filesFold[0], "is a directory")
+            raise Exception("Sub Folders founds in bounds folder, No sub-fold allowed",
+                            foldsPredFolders[ifoldFolder] + filesFold[0], "is a directory")
 
         sequences: List[Sequence] = []
         preds: List[List[Label]] = []
@@ -181,16 +179,16 @@ def EvaluateBoundedPrediction(pathLabels: str, pathBoundsPrediction: str, metric
             result = metricB.Evaluate(sequences, predictions, pathOutputResults[iFold])
             outputResultMetric.append(result)
         if multiFold:
-            metricB.AggregateMultiFold(outputResultMetric, pathOutputResultGeneral)
+            pathMFB = pathToEval + outputMFResultFolder + folderBoundBasedEval
+            if not os.path.exists(pathMFB):
+                os.makedirs(pathMFB)
+            metricB.AggregateMultiFold(outputResultMetric, pathMFB, filesInFold)
 
     if summary:
         for iFold in range(len(fold)):
             for metricType, metrics in metricPerType[iFold].items():
                 metricType.Summary(metrics, pathOutputResults[iFold])
-
-
-
-
+    print("DONE - Bound Based Evaluations")
 
 
 def ReadPerFramePrediction(file) -> List[int]:
@@ -200,19 +198,24 @@ def ReadPerFramePrediction(file) -> List[int]:
     return list(map(int, line.split(" ")))
 
 
-def EvaluatePerFramePrediction(pathLabels, pathFramesPrediction, metricsFramebased, pathOutputResultGeneral):
+def EvaluatePerFramePrediction(pathToEval,pathLabels,  metricsFramebased):
     print("Evaluation of frames Prediction")
 
-    pathOutputResultGeneral = pathOutputResultGeneral + "FrameBasedEval/"
-    files = os.listdir(pathFramesPrediction)
+    print("Per frame Evaluations")
+    folderFrameBasedEval = "FrameBasedEval/"
+    filesInFold = os.listdir(pathToEval)
+    # filter to avoid evntual Results folder
+    filesInFold = [f for f in filesInFold if
+                   not f.startswith(outputMFResultFolder[:-1]) and not f.startswith(outputResultFolder[:-1])]
+
     multiFold = False
-    foldsPredFolders = [pathFramesPrediction]
-    pathOutputResults = [pathOutputResultGeneral]
-    if os.path.isdir(pathFramesPrediction + files[0]):
-        print("Folders founds in path frames, consider Mutli-Fold evaluation")
+    foldsPredFolders = [pathToEval + framesPredictionFolder]
+    pathOutputResults = [pathToEval + outputResultFolder + folderFrameBasedEval]
+    if framesPredictionFolder[:-1] not in filesInFold:
+        print("\t Mutli-Fold evaluation")
         multiFold = True
-        foldsPredFolders = [pathFramesPrediction + f + "/" for f in files]
-        pathOutputResults = [pathOutputResultGeneral + f + "/" for f in files]
+        foldsPredFolders = [pathToEval + f + "/" + framesPredictionFolder for f in filesInFold]
+        pathOutputResults = [pathToEval + f + "/" + outputResultFolder + folderFrameBasedEval for f in filesInFold]
 
     fold: List[Tuple[List[Sequence], List[List[int]]]] = []
     for ifoldFolder in range(len(foldsPredFolders)):
@@ -243,13 +246,16 @@ def EvaluatePerFramePrediction(pathLabels, pathFramesPrediction, metricsFramebas
             result = metricB.Evaluate(sequences, predictions, pathOutputResults[iFold])
             outputResultMetric.append(result)
         if multiFold:
-            metricB.AggregateMultiFold(outputResultMetric, pathOutputResultGeneral)
+            pathMFB = pathToEval + outputMFResultFolder + folderFrameBasedEval
+            if not os.path.exists(pathMFB):
+                os.makedirs(pathMFB)
+            metricB.AggregateMultiFold(outputResultMetric, pathMFB, filesInFold)
 
     if summary:
         for iFold in range(len(fold)):
             for metricType, metrics in metricPerType[iFold].items():
                 metricType.Summary(metrics, pathOutputResults[iFold])
-
+    print("DONE - Per frame Evaluations")
 
 
 # pathProtocole = "C:\workspace2\Datasets\OAD\log\protocole.txt"
@@ -264,7 +270,7 @@ def EvaluatePerFramePrediction(pathLabels, pathFramesPrediction, metricsFramebas
 # pathProtocole = "C:\workspace2\Datasets\G3D\protocoleSSNet.txt"
 # pathProtocole = "C:\workspace2\Datasets\MSRC12\protocoleSSNet.txt"
 # pathProtocole = "C:\workspace2\Datasets\Chalearn\protocoleSSNet.txt"
-pathProtocole = "C:\workspace2\Datasets\Chalearn\protocoleOLT.txt"
+pathProtocole = "C:\workspace2\Datasets\Chalearn\protocol.txt"
 # pathProtocole = "C:\workspace2\Datasets\Chalearn\protocole.txt"
 # pathProtocole = "C:\workspace2\Datasets\Chalearn\protocoleVariants.txt"
 
