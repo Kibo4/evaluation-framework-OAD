@@ -60,17 +60,8 @@ def defineMetricsPerFrame(nbClass):
     return metricsBounded
 
 
-def EvaluationGivenOneProtocoleFile(pathProtocoleFile):
-    f = open(pathProtocoleFile, "r")
-    lines = f.readlines()
-    f.close()
-    args = eval("".join(lines))
-    # dbName = args["dbName"]
-    pathToEval = args["pathToEval"]
-    pathLabel = args["pathLabel"]
-    nbClass = args["nbClass"]
-    doExportVisual = args["doExportVisual"]
-    pathExistingResults = args["pathExistingResults"]
+def EvaluationGivenOneProtocoleFile(pathToEval,pathLabel,nbClass,doExportVisual,pathExistingResults):
+
 
     if pathExistingResults is not None:
         print("Existing results will be loaded from: ", pathExistingResults)
@@ -258,6 +249,26 @@ def EvaluatePerFramePrediction(pathToEval,pathLabels,  metricsFramebased):
     print("DONE - Per frame Evaluations")
 
 
+def readProtocole(pathProtocole,doForSubFolder=False):
+    f = open(pathProtocole, "r")
+    lines = f.readlines()
+    f.close()
+    args = eval("".join(lines))
+    # dbName = args["dbName"]
+    pathToEval = args["pathToEval"]
+    pathLabel = args["pathLabel"]
+    nbClass = args["nbClass"]
+    doExportVisual = args["doExportVisual"]
+    pathExistingResults = args["pathExistingResults"]
+
+    if doForSubFolder:
+        subfolds = os.listdir(pathToEval)
+        for subfold in subfolds:
+            if os.path.isdir(pathToEval+subfold):
+                EvaluationGivenOneProtocoleFile(pathToEval+subfold+"/",pathLabel,nbClass,doExportVisual,pathExistingResults)
+
+
+
 # pathProtocole = "C:\workspace2\Datasets\OAD\log\protocole.txt"
 # pathProtocole = "C:\workspace2\Datasets\OAD\log\protocoleVariants.txt"
 # pathProtocole = "C:\workspace2\Datasets\G3D\protocole.txt"
@@ -274,4 +285,4 @@ pathProtocole = "C:\workspace2\Datasets\Chalearn\protocol.txt"
 # pathProtocole = "C:\workspace2\Datasets\Chalearn\protocole.txt"
 # pathProtocole = "C:\workspace2\Datasets\Chalearn\protocoleVariants.txt"
 
-EvaluationGivenOneProtocoleFile(pathProtocole)
+readProtocole(pathProtocole,True)
