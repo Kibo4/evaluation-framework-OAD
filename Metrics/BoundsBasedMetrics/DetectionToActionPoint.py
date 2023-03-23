@@ -69,6 +69,7 @@ class DetectionToActionPoint(BoundsBasedMetric):
 
         self.ExportPerformance(TruePositive, FalsePositive, FalseNegative, nbAction,
                                pathExport + "/" + self.name + ".txt")
+        return nbAction, FalseNegative, FalsePositive, TruePositive
 
     def findClassFiredDuringBound(self, prediction: List[Label], actionStartFrame, actionEndFrame) -> List[
         Tuple[int, int]]:
@@ -297,3 +298,16 @@ class DetectionToActionPoint(BoundsBasedMetric):
             plt.savefig(pathOutput[:-4] + "fmeasureForFramesPerClass", bbox_inches='tight')
             # plt.savefig(pathOutput[:-4] + "fmeasureForFramesPerClass", bbox_inches='tight', format='eps')
             plt.close()
+
+    def AggregateMultiFold(self, resultsFolds: List, pathResult: str, filesInFold):
+        TruePositive = np.zeros((self.nbFrameBefore + self.nbFrameAfter + 1,self.nbClass+1))
+        FalsePositive = np.zeros((self.nbFrameBefore + self.nbFrameAfter + 1,self.nbClass+1))
+        FalseNegative = np.zeros((self.nbFrameBefore + self.nbFrameAfter + 1,self.nbClass+1))
+        nbAction = np.zeros((self.nbFrameBefore + self.nbFrameAfter + 1,self.nbClass+1))
+        for i in range(len(resultsFolds)): # order is nbAction, FalseNegative, FalsePositive, TruePositive
+            nbAction += resultsFolds[i][0]
+            FalseNegative += resultsFolds[i][1]
+            FalsePositive += resultsFolds[i][2]
+            TruePositive += resultsFolds[i][3]
+        self.ExportPerformance(TruePositive, FalsePositive, FalseNegative, nbAction, pathResult + self.name +"MF.txt")
+
