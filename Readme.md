@@ -2,6 +2,24 @@
 
 This readme provides an overview of the code and its functionality. The code appears to be related to evaluating the performance of a computer vision model for action recognition in videos. It includes the evaluation of various metrics and supports multi-fold evaluation.
 
+# Paper
+This code has been used to make the experiments of the following paper:
+
+Early Action Detection at instance-level driven by a controlled CTC-Based Approach", William Mocaër; Eric Anquetil; Richard Kulpa. July 2023
+
+```
+@article{mocaer2023,
+  title = {Early Action Detection at instance-level driven by a controlled CTC-Based Approach},
+  author = {Mocaër, William and Anquetil, Eric and Kulpa, Richard},
+  year = {2023},
+  journal = {},
+  volume = {},
+  number = {},
+  pages = {},
+  doi = {},
+}
+```
+
 ## Code Structure
 The main script is "EvaluationOAD.py", it contains the main function "readProtocole" that read the protocol file and call the evaluation function for each group of evaluation.
 The code is organized into several Python modules and functions. Here's a brief description of the main components:
