@@ -1,5 +1,6 @@
 from __future__ import annotations  # needs >=python 3.7, otherwise remove typing of Metric
 
+from abc import abstractmethod
 from typing import List, Tuple, Dict
 
 import numpy as np
@@ -75,3 +76,7 @@ class Metric():
                 plt.savefig(pathOut + "_comparison.png", bbox_inches='tight')
 
             plt.close()
+
+    @abstractmethod
+    def AggregateMultiFold(self, resultsFolds: List, pathResult: str, filesInFold:List[str]):
+        pass

@@ -18,7 +18,3 @@ class FrameBasedMetric(Metric):
     @abstractmethod
     def EvaluateSequence(self, sequence: Sequence, prediction: List[int]):
         pass
-
-    @abstractmethod
-    def AggregateMultiFold(self, outputResultMetric, pathOutputResultGeneral, filesFold):
-        pass

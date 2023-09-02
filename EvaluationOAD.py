@@ -20,24 +20,29 @@ from Metrics.FrameBasedMetrics.FrameBasedMetric import FrameBasedMetric
 from Metrics.FrameBasedMetrics.PerFrame_All import PerFrame_All
 from Metrics.FrameBasedMetrics.SmoothRatioPrediction_Liu import SmoothRatioObservation_Liu
 
-alphas_BoundedOverlap = [0.0, 0.2, 0.4, 0.6, 0.8, 0.95]
+alphas_BoundedOverlap = [0.0, 0.2, 0.4, 0.6, 0.8, 0.95] # for BoffD and BOD
 tolerance_T = 4  # 4 frames, for Action based F1 (Bloom G3D)
 
 # Latency aware
 delta_frames_latency = 10
 useStartFrameInsteadOfNegativeDelta = True
 
-exportPerSequenceDetailResult = False
-canCorrect = False
-summary = True
-CURRENT_APPROACH_NAME.NAME = "OLT-C3D"
-boundsPredictionFolder = "Bounds/"
-framesPredictionFolder = "Frames/"
-outputResultFolder = "Results/"
-outputMFResultFolder = "ResultsMultiFold/"
+exportPerSequenceDetailResult = False # for all metric
+canCorrect = False  # for BOD
+summary = True  # to recap some results, specific to some metrics and score
+CURRENT_APPROACH_NAME.NAME = "OURS" #the name that will appear in generated curves for your approach
+boundsPredictionFolder = "Bounds/" # input folder for bounds prediction
+framesPredictionFolder = "Frames/" # input folder for frame prediction (can be ignored if you only eval using bounds metrics)
+outputResultFolder = "Results/" # output folder for results
+outputMFResultFolder = "ResultsMultiFold/" # output folder for results of multi folds (aggregration of results of each fold)
 
 
 def defineMetricsBounded(nbClass):
+    """
+    Define the metrics to be used for the evaluation of the bounds prediction
+    :param nbClass: the number of classes
+    :return:
+    """
     metricsBounded = []
     metricsBounded += [BoundedOfflineOverlap(a, nbClass, exportPerSequenceDetailResult) for a in
                        alphas_BoundedOverlap]
@@ -53,6 +58,11 @@ def defineMetricsBounded(nbClass):
 
 
 def defineMetricsPerFrame(nbClass):
+    """
+    Define the metrics to be used for the evaluation of the frame prediction
+    :param nbClass:  the number of classes
+    :return:
+    """
     metricsBounded = []
     metricsBounded += [PerFrame_All(nbClass, exportPerSequenceDetailResult)]
     metricsBounded += [DetectionToActionPoint_simplified(nbClass, exportPerSequenceDetailResult)]
@@ -61,7 +71,15 @@ def defineMetricsPerFrame(nbClass):
 
 
 def EvaluationGivenOneProtocoleFile(pathToEval,pathLabel,nbClass,doExportVisual,pathExistingResults):
-
+    """
+    Evaluate the results of one protocole file
+    :param pathToEval: the path to the folder containing the bounds and/or frame prediction
+    :param pathLabel: the path to the folder containing the ground truth (classic format see https://www-intuidoc.irisa.fr/oad-datasets/)
+    :param nbClass: the number of classes
+    :param doExportVisual: if True, export the visual result of the evaluation -one image per sequence, 3 lines per image: ground truth, bounds pred, and frame pred (Along time)
+    :param pathExistingResults: the path to the file containing the existing results (if any)
+    :return:
+    """
 
     if pathExistingResults is not None:
         print("Existing results will be loaded from: ", pathExistingResults)
@@ -250,6 +268,17 @@ def EvaluatePerFramePrediction(pathToEval,pathLabels,  metricsFramebased):
 
 
 def readProtocole(pathProtocole,doForSubFolder=False):
+    """
+
+    :param pathProtocole: path to the protocole file, contains:
+        - pathToEval: path to the folder containing the predictions
+        - pathLabel: path to the folder containing the labels
+        - nbClass: number of classes
+        - doExportVisual: boolean, if true export visual results
+        - pathExistingResults: path to the folder containing the existing results (can be None)
+    :param doForSubFolder: if true, the evaluation is done for each subfolder of pathToEval
+    :return:
+    """
     f = open(pathProtocole, "r")
     lines = f.readlines()
     f.close()
@@ -266,6 +295,8 @@ def readProtocole(pathProtocole,doForSubFolder=False):
         for subfold in subfolds:
             if os.path.isdir(pathToEval+subfold):
                 EvaluationGivenOneProtocoleFile(pathToEval+subfold+"/",pathLabel,nbClass,doExportVisual,pathExistingResults)
+    else:
+        EvaluationGivenOneProtocoleFile(pathToEval,pathLabel,nbClass,doExportVisual,pathExistingResults)
 
 
 
@@ -286,3 +317,20 @@ pathProtocole = "C:\workspace2\Datasets\Chalearn\protocol.txt"
 # pathProtocole = "C:\workspace2\Datasets\Chalearn\protocoleVariants.txt"
 
 readProtocole(pathProtocole,True)
+
+# structure of folders required :
+# - pathToEval (expOut)
+# - - setOfEval1 [optional level, if not set, put 2nd arg to false: readProtocol(path,False)]
+# - - - model1
+# - - - - bounds
+# - - - - frames
+# - - - - Results [output of the evaluation, result of this script execution]
+# - - - model2
+# - - - ...
+# - - ResultsMultiFold [output of the evaluation, result of this script execution, aggregated result of all models]
+
+# - - setOfEval2
+# - - - ....
+#
+
+#OUTPUT in expOut (fil

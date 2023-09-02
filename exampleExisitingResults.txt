@@ -1,0 +1,21 @@
+{
+"DetectionToActionPoint" : [{"name":"JCR-RNN",
+							"abciss": range(-40,1), # end bound excluded,
+							"results": [0.18,0.19,0.19,0.20,0.21,0.22,0.22,0.23,0.24,0.24,0.25,0.26,0.26,0.29,0.30,0.31,0.33,0.36,0.37,0.39,0.41,0.44,0.46,0.48,0.49,0.50,0.53,0.56,0.57,0.59,0.60,0.60,0.62,0.62,0.63,0.66,0.68,0.70,0.70,0.71,0.71],
+							"color" : "blue"
+							}],
+"BoundedOfflineOverlap_summary" : 
+							{"IoU_F1" : 
+								[{"name":"JCR-RNN with SS",
+								"abciss": [0.000,0.200,0.400,0.600,0.800,0.950], # end bound excluded,
+								"results": [0.778,0.796,0.742,0.587,0.328,0.073]
+								}]
+							},
+"BoundedOnlineDetection_summary" : 
+							{"IoU_F1" : 
+								[{"name":"JCR-RNN with SS",
+								"abciss": [0.000,0.200,0.400,0.600,0.800,0.950], # end bound excluded,
+								"results": [0.671,0.623,0.545,0.420,0.271,0.072]
+								}],
+							}
+}

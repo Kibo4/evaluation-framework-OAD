@@ -10,7 +10,7 @@ from Classes.Label import Label
 
 def StrategyForPerFrameToBounds(predictCl)-> List[Label]:
     """
-
+    Simple strategy to simplify the draw of perframe predictions.
     :param predictCl: predicted class for each frame
     :param PredictSt: predicted start for each frame
     :param PredictEnd: predicted end for each frame
@@ -33,7 +33,7 @@ def StrategyForPerFrameToBounds(predictCl)-> List[Label]:
 
 def drawSequence(path, name, GTStartEnd:List[Label],predictionBound:List[Label],labelsPredPerFrame,nbClass):
     """
-
+    draw the sequence with the ground truth and the prediction, produce a png file saved in path
     :param name: str
     :param GTStartEnd: List[Label]
     :param predictionBound: List[Label]

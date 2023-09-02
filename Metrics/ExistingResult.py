@@ -5,7 +5,7 @@ class CURRENT_APPROACH_NAME :
 class ExistingResult:
     """
     Class to store the known results of previous approaches.
-    method getExistingResultsForMetric can be used in any metric script to acc
+    method getExistingResultsForMetric can be used in any metric script
     """
 
     existingResults = None
@@ -26,6 +26,10 @@ class ExistingResult:
                     }]
             }
         END of file
+
+        Can be used with summary method of Metric class to plot the results, adding "_summary" at the end of the metric name
+        Example of file is available in "exampleExistingResults.txt".
+
 
         Note that the content of file will be directly been passed in the python eval() method,
         so be careful that the python syntax is correct

@@ -6,7 +6,8 @@ from Classes.Sequence import Sequence
 import numpy as np
 
 from Metrics.Metric import Metric
-from sklearn.metrics import precision_score,recall_score
+from sklearn.metrics import precision_score, recall_score
+
 
 class BoundsBasedMetric(Metric):
     def __init__(self, name):
@@ -19,10 +20,6 @@ class BoundsBasedMetric(Metric):
 
     @abstractmethod
     def EvaluateSequence(self, sequence: Sequence, prediction: List[Label]):
-        pass
-
-    @abstractmethod
-    def AggregateMultiFold(self, resultsFolds: List, pathResult: str, filesInFold:List[str]):
         pass
 
     def GetPrecisionRecallF1(self, TP_per_class, FP_per_class, Count_per_class):
@@ -52,29 +49,37 @@ class BoundsBasedMetric(Metric):
         CountAll = np.sum(Count_per_class)
         Precision = TPAll / (TPAll + FPAll) if TPAll + FPAll != 0 else 0.0
         Recall = TPAll / CountAll if CountAll != 0 else 0.0
-        F1 = 2 * Precision * Recall / (Precision + Recall) if Precision != 0 and Recall !=0 else 0.0
+        F1 = 2 * Precision * Recall / (Precision + Recall) if Precision != 0 and Recall != 0 else 0.0
         return Precision_c, Recall_c, F1_c, Precision, Recall, F1, TPAll, FPAll, CountAll
 
     def GetDescriptiveString(self, nbClass, TP_per_class, FP_per_class, Count_per_class, Precision_c, Recall_c, F1_c,
-                             Precision, Recall, F1, TPAll, FPAll, CountAll, NTtoD_per_class=None, NTtoD_avg = None,
-                             stdPrecision_mf = None, stdRecall_mf = None, stdF1_mf = None,stdNTtoD_mf = None):
+                             Precision, Recall, F1, TPAll, FPAll, CountAll, NTtoD_per_class=None, NTtoD_avg=None,
+                             stdPrecision_mf=None, stdRecall_mf=None, stdF1_mf=None, stdNTtoD_mf=None):
         space = 6
         resultSTR = "Per class score : \n"
-        resultSTR += "class              : " + " ; ".join([str(i) + " "*(space-len(str(i)) )for i in range(nbClass+1)]) + "\n"
+        resultSTR += "class              : " + " ; ".join(
+            [str(i) + " " * (space - len(str(i))) for i in range(nbClass + 1)]) + "\n"
         if TP_per_class is not None:
-            resultSTR += "TP per class       : " + " ; ".join([str(v) + " "*(space-len(str(v)) )for v in TP_per_class]) + "\n"
-            resultSTR += "FP per class       : " + " ; ".join([str(v) + " "*(space-len(str(v)) )for v in FP_per_class]) + "\n"
-            resultSTR += "Count per class    : " + " ; ".join([str(c) + " "*(space-len(str(c)) )for c in Count_per_class]) + "\n"
+            resultSTR += "TP per class       : " + " ; ".join(
+                [str(v) + " " * (space - len(str(v))) for v in TP_per_class]) + "\n"
+            resultSTR += "FP per class       : " + " ; ".join(
+                [str(v) + " " * (space - len(str(v))) for v in FP_per_class]) + "\n"
+            resultSTR += "Count per class    : " + " ; ".join(
+                [str(c) + " " * (space - len(str(c))) for c in Count_per_class]) + "\n"
         resultSTR += "Precision per class: " + " ; ".join(
-            [("%.3f" % v )+ " "*(space-len("%.3f" % v)) if v is not None else "None"+" "*(space-4) for v in Precision_c]) + "\n"
+            [("%.3f" % v) + " " * (space - len("%.3f" % v)) if v is not None else "None" + " " * (space - 4) for v in
+             Precision_c]) + "\n"
         resultSTR += "Recall    per class: " + " ; ".join(
-            [("%.3f" % v) + " "*(space-len("%.3f" % v)) if v is not None else "None"+" "*(space-4) for v in Recall_c]) + "\n"
+            [("%.3f" % v) + " " * (space - len("%.3f" % v)) if v is not None else "None" + " " * (space - 4) for v in
+             Recall_c]) + "\n"
         resultSTR += "FScore    per class: " + " ; ".join(
-            [("%.3f" % v) + " "*(space-len("%.3f" % v)) if v is not None else "None"+" "*(space-4) for v in F1_c]) + "\n"
+            [("%.3f" % v) + " " * (space - len("%.3f" % v)) if v is not None else "None" + " " * (space - 4) for v in
+             F1_c]) + "\n"
         if NTtoD_per_class is not None:
             # print("total_NTtoD_per_class", total_NTtoD_per_class)
             resultSTR += "NTtoD     per class: " + " ; ".join(
-                [("%.3f" % v) + " " * (space - len("%.3f" % v)) if v is not None else "None"+" "*(space-4) for v in NTtoD_per_class]) + "\n"
+                [("%.3f" % v) + " " * (space - len("%.3f" % v)) if v is not None else "None" + " " * (space - 4) for v
+                 in NTtoD_per_class]) + "\n"
         resultSTR += "\n"
         resultSTR += "Overall score: \n"
         if TPAll is not None:
