@@ -1,7 +1,7 @@
 # Readme
 
 This readme provides an overview of the code and its functionality. The code appears to be related to evaluating the performance of a computer vision model for action recognition in videos. It includes the evaluation of various metrics and supports multi-fold evaluation.
-
+LICENCE see file.
 # Paper
 This code has been used to make the experiments of the following paper:
 
